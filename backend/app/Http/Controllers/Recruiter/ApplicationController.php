@@ -56,6 +56,7 @@ class ApplicationController extends Controller
     public function show(Request $request, Application $application): View
     {
         $application = $this->ownedApplication($request, $application);
+        abort_if($application->status === 'withdrawn', 404);
         $application->load([
             'job.company',
             'candidate.user',

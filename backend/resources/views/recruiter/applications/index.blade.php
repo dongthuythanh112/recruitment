@@ -95,7 +95,11 @@
                         @endif
 
                         <div class="mt-4 flex justify-end border-t border-ink/10 pt-4">
-                            <a href="{{ route('recruiter.applications.show', $application) }}" class="inline-flex min-h-10 items-center justify-center rounded-lg bg-ink px-4 text-sm font-semibold text-paper transition hover:bg-teal-800">Xem hồ sơ</a>
+                            @if ($application->status !== 'withdrawn')
+                                <a href="{{ route('recruiter.applications.show', $application) }}" class="inline-flex min-h-10 items-center justify-center rounded-lg bg-ink px-4 text-sm font-semibold text-paper transition hover:bg-teal-800">Xem hồ sơ</a>
+                            @else
+                                <span class="text-sm text-ink/60">Ứng viên đã rút hồ sơ</span>
+                            @endif
                         </div>
                     </article>
                 @empty
