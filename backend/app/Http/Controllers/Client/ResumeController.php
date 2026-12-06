@@ -130,27 +130,28 @@ class ResumeController extends Controller
         $candidate = $this->candidate($request);
         $this->assertOwnedResume($candidate, $resume);
 
-        if ($resume->applications()->exists()) {
-            return back()->with('error', 'CV này đã được dùng để ứng tuyển nên không thể xóa.');
-        }
-
+        $hasApplications = $resume->applications()->exists();
         $disk = $this->findResumeDisk($resume);
         $path = $resume->file_path;
         $wasDefault = $resume->is_default;
 
-        DB::transaction(function () use ($resume, $candidate, $wasDefault): void {
-            $resume->delete();
+        DB::transaction(function () use ($resume, $candidate, $wasDefault, $hasApplications): void {
+            if ($hasApplications) {
+                $resume->delete();
+            } else {
+                $resume->forceDelete();
+            }
 
             if ($wasDefault) {
                 $candidate->resumes()->oldest()->first()?->update(['is_default' => true]);
             }
         });
 
-        if ($disk) {
+        if (! $hasApplications && $disk) {
             Storage::disk($disk)->delete($path);
         }
 
-        return redirect()->route('candidate.resumes.index')->with('success', 'Đã xóa CV.');
+        return redirect()->route('candidate.resumes.index')->with('success', 'Đã xóa CV khỏi danh sách của bạn. CV trong các hồ sơ đã ứng tuyển vẫn được lưu để nhà tuyển dụng xem.');
     }
 
     private function candidate(Request $request): CandidateProfile

@@ -88,8 +88,8 @@ Route::prefix('nha-tuyen-dung')->name('recruiter.')->middleware(['auth', 'recrui
     Route::get('ho-so-ung-vien/{candidate}/cv/{resume}/tai', [CandidateSearchController::class, 'downloadResume'])->name('candidates.resumes.download');
     Route::get('ung-vien/{application}', [RecruiterApplicationController::class, 'show'])->name('applications.show');
     Route::patch('ung-vien/{application}/trang-thai', [RecruiterApplicationController::class, 'updateStatus'])->name('applications.status');
-    Route::get('ung-vien/{application}/cv/{resume}/xem', [RecruiterApplicationController::class, 'viewResume'])->name('applications.resumes.view');
-    Route::get('ung-vien/{application}/cv/{resume}/tai', [RecruiterApplicationController::class, 'downloadResume'])->name('applications.resumes.download');
+    Route::get('ung-vien/{application}/cv/{resume}/xem', [RecruiterApplicationController::class, 'viewResume'])->withTrashed()->name('applications.resumes.view');
+    Route::get('ung-vien/{application}/cv/{resume}/tai', [RecruiterApplicationController::class, 'downloadResume'])->withTrashed()->name('applications.resumes.download');
     Route::get('tin-tuyen-dung', [RecruiterJobController::class, 'index'])->name('jobs.index');
     Route::get('tin-tuyen-dung/tao', [RecruiterJobController::class, 'create'])->name('jobs.create');
     Route::post('tin-tuyen-dung', [RecruiterJobController::class, 'store'])->name('jobs.store');

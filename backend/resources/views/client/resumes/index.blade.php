@@ -99,15 +99,11 @@
                                     <button type="submit" class="text-xs font-semibold text-sky-800 underline underline-offset-4 hover:text-sky-950">Đặt làm CV mặc định</button>
                                 </form>
                             @endunless
-                            @if ($resume->applications_count === 0)
-                                <form method="POST" action="{{ route('candidate.resumes.destroy', $resume) }}" onsubmit="return confirm('Bạn có chắc muốn xóa CV này?')" class="ml-auto">
-                                    @csrf
-                                    @method('DELETE')
-                                    <button type="submit" class="text-xs font-medium text-rose-700 underline underline-offset-4 hover:text-rose-900">Xóa CV</button>
-                                </form>
-                            @else
-                                <span class="ml-auto text-xs text-slate-400">Không thể xóa CV đã dùng để ứng tuyển</span>
-                            @endif
+                            <form method="POST" action="{{ route('candidate.resumes.destroy', $resume) }}" onsubmit="return confirm('CV đã dùng để ứng tuyển sẽ vẫn được lưu cho nhà tuyển dụng xem. Bạn có chắc muốn xóa CV này khỏi danh sách?')" class="ml-auto">
+                                @csrf
+                                @method('DELETE')
+                                <button type="submit" class="text-xs font-medium text-rose-700 underline underline-offset-4 hover:text-rose-900">Xóa CV</button>
+                            </form>
                         </div>
                     </article>
                 @empty

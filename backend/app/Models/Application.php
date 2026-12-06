@@ -53,7 +53,7 @@ class Application extends Model
 
     public function resume(): BelongsTo
     {
-        return $this->belongsTo(Resume::class);
+        return $this->belongsTo(Resume::class)->withTrashed();
     }
 
     public function statusHistories(): HasMany
