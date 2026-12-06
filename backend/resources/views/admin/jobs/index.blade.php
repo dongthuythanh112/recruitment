@@ -56,7 +56,7 @@
 
         <div class="relative overflow-x-auto">
             <table class="min-w-full text-left text-sm">
-                <thead class="bg-slate-50/80 text-[11px] font-bold tracking-[0.08em] text-slate-500 uppercase"><tr><th class="w-16 px-4 py-3.5 text-center sm:px-5">STT</th><th class="px-4 py-3.5 sm:px-5">Tin tuyển dụng</th><th class="px-4 py-3.5">Ngành nghề</th><th class="px-4 py-3.5">Người đăng</th><th class="px-4 py-3.5 text-center">Ứng tuyển</th><th class="px-4 py-3.5">Hạn nộp</th>@unless ($status)<th class="px-4 py-3.5">Trạng thái</th>@endunless<th class="px-4 py-3.5 text-right"><span class="sr-only">Thao tác</span></th></tr></thead>
+                <thead class="bg-slate-50/80 text-[11px] font-bold tracking-[0.08em] text-slate-500 uppercase"><tr><th class="w-16 px-4 py-3.5 text-center sm:px-5">STT</th><th class="px-4 py-3.5 sm:px-5">Tin tuyển dụng</th><th class="px-4 py-3.5">Ngành nghề</th><th class="px-4 py-3.5">Người đăng</th><th class="px-4 py-3.5 text-center">Ứng tuyển</th><th class="px-4 py-3.5">Hạn nộp</th><th class="px-4 py-3.5">Thao tác gần đây</th>@unless ($status)<th class="px-4 py-3.5">Trạng thái</th>@endunless<th class="px-4 py-3.5 text-right"><span class="sr-only">Thao tác</span></th></tr></thead>
                 <tbody class="divide-y divide-slate-100">
                     @forelse ($jobs as $job)
                         <tr class="group transition-colors hover:bg-sky-50/50">
@@ -66,6 +66,14 @@
                             <td class="whitespace-nowrap px-4 py-3.5 text-slate-600">{{ $job->creator->name }}</td>
                             <td class="px-4 py-3.5 text-center"><span class="inline-flex min-w-10 items-center justify-center rounded-lg bg-sky-50 px-2.5 py-1.5 text-xs font-bold tabular-nums text-sky-800">{{ number_format($job->applications_count) }}</span></td>
                             <td class="whitespace-nowrap px-4 py-3.5 text-slate-600">{{ $job->deadline?->format('d/m/Y') ?? '—' }}</td>
+                            <td class="whitespace-nowrap px-4 py-3.5">
+                                @if ($moderation = $job->moderationHistories->first())
+                                    <span class="block font-medium text-slate-700">{{ \App\Models\JobModerationHistory::ACTION_LABELS[$moderation->action] ?? $moderation->action }}</span>
+                                    <span class="mt-0.5 block text-xs text-slate-500">{{ $moderation->admin?->name ?? 'Tài khoản admin không còn tồn tại' }} · {{ $moderation->created_at?->format('d/m/Y H:i') ?? '—' }}</span>
+                                @else
+                                    <span class="text-slate-400">—</span>
+                                @endif
+                            </td>
                             @unless ($status)<td class="whitespace-nowrap px-4 py-3.5"><x-admin.badge :status="$job->status" :label="\App\Models\Job::STATUS_LABELS[$job->status] ?? $job->status" /></td>@endunless
                             <td class="px-4 py-3.5"><div class="flex items-center justify-end gap-1.5 whitespace-nowrap">
                                 <a href="{{ route('admin.jobs.edit', $job) }}" aria-label="Sửa {{ $job->title }}" title="Sửa tin" class="grid size-9 place-items-center rounded-lg text-slate-500 transition hover:bg-sky-100 hover:text-sky-800 focus:outline-none focus:ring-2 focus:ring-sky-500"><svg aria-hidden="true" viewBox="0 0 20 20" fill="currentColor" class="size-4"><path d="m13.59 3.41 3 3a1.5 1.5 0 0 1 0 2.12l-8.3 8.3-4.3.95.95-4.3 8.3-8.3a1.5 1.5 0 0 1 2.12 0Z"/></svg></a>
@@ -76,7 +84,7 @@
                             </div></td>
                         </tr>
                     @empty
-                        <tr><td colspan="{{ $status ? 7 : 8 }}" class="px-5 py-16 text-center"><p class="font-semibold text-slate-800">Không tìm thấy tin tuyển dụng</p><p class="mt-1 text-sm text-slate-500">Thử đổi bộ lọc hoặc trạng thái tin.</p></td></tr>
+                        <tr><td colspan="{{ $status ? 8 : 9 }}" class="px-5 py-16 text-center"><p class="font-semibold text-slate-800">Không tìm thấy tin tuyển dụng</p><p class="mt-1 text-sm text-slate-500">Thử đổi bộ lọc hoặc trạng thái tin.</p></td></tr>
                     @endforelse
                 </tbody>
             </table>

@@ -33,7 +33,12 @@ class JobController extends Controller
         $status = in_array($request->query('status'), self::STATUS_TABS, true) ? $request->query('status') : null;
 
         $jobs = $this->filteredJobs($request)
-            ->with(['company', 'industry', 'creator'])
+            ->with([
+                'company',
+                'industry',
+                'creator',
+                'moderationHistories' => fn ($query) => $query->with('admin')->latest(),
+            ])
             ->withCount('applications')
             ->when($status, fn ($query) => $query->where('status', $status))
             // Tab chờ duyệt là hàng đợi: tin gửi sớm nhất được xử lý trước.
