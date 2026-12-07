@@ -10,6 +10,7 @@ use App\Http\Controllers\Admin\RecruiterController;
 use App\Http\Controllers\Admin\StatisticController;
 use App\Http\Controllers\Client\HomeController;
 use App\Http\Controllers\Client\NotificationController as CandidateNotificationController;
+use App\Http\Controllers\Client\PasswordResetController;
 use App\Http\Controllers\Client\RecommendationController as CandidateRecommendationController;
 use App\Http\Controllers\Client\ApplicationController as CandidateApplicationController;
 use App\Http\Controllers\Client\AuthController as ClientAuthController;
@@ -33,6 +34,10 @@ Route::get('viec-lam/{slug}', [ClientJobController::class, 'show'])->name('jobs.
 Route::middleware('guest')->group(function () {
     Route::get('dang-nhap', [ClientAuthController::class, 'create'])->name('login');
     Route::post('dang-nhap', [ClientAuthController::class, 'store'])->middleware('throttle:5,1')->name('login.store');
+    Route::get('quen-mat-khau', [PasswordResetController::class, 'create'])->name('password.request');
+    Route::post('quen-mat-khau', [PasswordResetController::class, 'sendLink'])->middleware('throttle:5,1')->name('password.email');
+    Route::get('dat-lai-mat-khau/{token}', [PasswordResetController::class, 'edit'])->name('password.reset');
+    Route::post('dat-lai-mat-khau', [PasswordResetController::class, 'update'])->middleware('throttle:5,1')->name('password.update');
     Route::get('dang-ky', [RegisteredAccountController::class, 'create'])->name('register');
     Route::post('dang-ky', [RegisteredAccountController::class, 'store'])->middleware('throttle:5,1')->name('register.store');
 });

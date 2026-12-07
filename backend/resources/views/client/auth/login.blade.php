@@ -81,6 +81,10 @@
                         <input id="password" name="password" type="password" autocomplete="current-password" required class="min-h-12 w-full rounded-xl border border-ink/15 bg-white px-3.5 text-sm text-ink outline-none transition placeholder:text-ink/35 focus:border-teal-700 focus:ring-4 focus:ring-teal-700/10" placeholder="Nhập mật khẩu">
                     </div>
 
+                    <div class="-mt-2 text-right">
+                        <a href="{{ route('password.request') }}" class="text-xs font-semibold text-signal underline underline-offset-4 hover:text-ink">Quên mật khẩu?</a>
+                    </div>
+
                     <label class="flex cursor-pointer items-center gap-2 text-sm text-ink/70">
                         <input type="checkbox" name="remember" value="1" class="size-4 rounded border-ink/25 accent-teal-700">
                         Ghi nhớ đăng nhập

@@ -13,7 +13,7 @@
     <link rel="stylesheet" href="https://fonts.bunny.net/css?family=be-vietnam-pro:400,500,600|big-shoulders-display:700,800|ibm-plex-mono:500,600&display=swap">
     @vite(['resources/css/app.css', 'resources/js/client-board.js'])
 </head>
-<body class="bg-board font-client text-paper antialiased">
+<body class="flex min-h-screen flex-col bg-board font-client text-paper antialiased">
     <a href="#noi-dung" class="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-20 focus:rounded focus:bg-flap focus:px-3 focus:py-2 focus:text-ink">Đến nội dung chính</a>
 
     <header class="sticky top-0 z-50 border-b border-slate-200 bg-white/95 shadow-sm shadow-slate-900/5 backdrop-blur">
@@ -147,7 +147,7 @@
         </div>
     </header>
 
-    <main id="noi-dung">
+    <main id="noi-dung" class="flex-1">
         @if (session('success'))
             <div data-toast class="fixed inset-x-4 top-4 z-50 mx-auto flex max-w-md items-start gap-3 rounded-2xl border border-emerald-200 bg-white p-4 text-left text-emerald-950 shadow-xl shadow-slate-900/15 sm:inset-x-auto sm:right-5" role="status" aria-live="polite">
                 <span class="grid size-9 shrink-0 place-items-center rounded-full bg-emerald-100 text-emerald-700" aria-hidden="true">

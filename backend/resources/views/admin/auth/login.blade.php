@@ -69,6 +69,10 @@
                     </button>
                 </form>
 
+                <p class="mt-4 text-center text-sm">
+                    <a href="{{ route('password.request') }}" class="font-semibold text-sky-800 underline underline-offset-4 hover:text-sky-950">Quên mật khẩu?</a>
+                </p>
+
                 <p class="mt-7 border-t border-slate-100 pt-5 text-center text-xs text-slate-500">
                     <a href="{{ route('home') }}" class="font-semibold text-sky-800 underline underline-offset-4 hover:text-sky-950">Quay về trang chủ</a>
                 </p>
