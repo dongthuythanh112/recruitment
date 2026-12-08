@@ -71,7 +71,7 @@
                                 <form method="POST" action="{{ route('candidate.applications.withdraw', $application) }}" onsubmit="return confirm('Bạn muốn rút hồ sơ ứng tuyển này?')">
                                     @csrf
                                     @method('PATCH')
-                                    <button type="submit" class="inline-flex min-h-10 items-center rounded-lg border border-slate-200 px-4 text-sm font-medium text-slate-600 transition hover:border-rose-300 hover:bg-rose-50 hover:text-rose-800">Rút hồ sơ</button>
+                                    <button type="submit" style="background-color:#fff1f2;color:#be123c;border-color:#fecdd3" class="inline-flex min-h-10 items-center rounded-lg border px-4 text-sm font-semibold transition hover:bg-rose-100">Rút hồ sơ</button>
                                 </form>
                             @endif
                         </div>
