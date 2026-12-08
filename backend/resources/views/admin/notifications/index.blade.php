@@ -64,13 +64,19 @@
                             <span class="mt-1 block line-clamp-2 text-sm text-slate-600">{{ $notification->content }}</span>
                             <span class="mt-1.5 block text-xs text-slate-400">{{ $notification->created_at?->format('d/m/Y H:i') }}</span>
                         </a>
-                        <div class="ml-[3.25rem] flex items-center gap-3 sm:ml-0">
-                            <a href="{{ route('admin.notifications.open', $notification) }}" class="text-xs font-semibold text-sky-800 underline underline-offset-4 hover:text-sky-950">Mở màn hình</a>
+                        <div class="ml-[3.25rem] flex w-full flex-wrap items-center gap-2 sm:ml-auto sm:w-auto">
+                            <a href="{{ route('admin.notifications.open', $notification) }}" aria-label="Mở màn hình {{ $notification->title }}" title="Mở màn hình" class="inline-flex min-h-9 items-center gap-2 rounded-xl border border-sky-200 bg-white px-3 text-xs font-semibold text-sky-800 shadow-sm transition hover:border-sky-300 hover:bg-sky-50 focus:outline-none focus:ring-4 focus:ring-sky-100">
+                                <svg aria-hidden="true" viewBox="0 0 20 20" fill="currentColor" class="size-4"><path fill-rule="evenodd" d="M3 4.75A1.75 1.75 0 0 1 4.75 3h5.5A1.75 1.75 0 0 1 12 4.75v1.5a.75.75 0 0 1-1.5 0v-1.5a.25.25 0 0 0-.25-.25h-5.5a.25.25 0 0 0-.25.25v10.5c0 .138.112.25.25.25h5.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 10.25 17h-5.5A1.75 1.75 0 0 1 3 15.25V4.75Zm8.22 1.72a.75.75 0 0 1 1.06 0l3 3a.75.75 0 0 1 0 1.06l-3 3a.75.75 0 1 1-1.06-1.06l1.72-1.72H7.75a.75.75 0 0 1 0-1.5h6.19l-1.72-1.72a.75.75 0 0 1 0-1.06Z" clip-rule="evenodd"/></svg>
+                                Mở màn hình
+                            </a>
                             @unless ($notification->read_at)
                                 <form method="POST" action="{{ route('admin.notifications.read', $notification) }}">
                                     @csrf
                                     @method('PATCH')
-                                    <button type="submit" class="text-xs font-medium text-slate-500 underline underline-offset-4 hover:text-sky-800">Đánh dấu đã đọc</button>
+                                    <button type="submit" style="background-color:#f5f3ff;color:#6d28d9;--tw-ring-color:#ddd6fe" class="inline-flex min-h-9 items-center gap-2 rounded-xl px-3 text-xs font-semibold ring-1 ring-inset transition hover:bg-violet-100 focus:outline-none focus:ring-4 focus:ring-violet-100">
+                                        <svg aria-hidden="true" viewBox="0 0 20 20" fill="currentColor" class="size-4"><path fill-rule="evenodd" d="M16.704 5.29a1 1 0 0 1 .006 1.414l-7.1 7.16a1 1 0 0 1-1.42 0L3.29 8.964a1 1 0 1 1 1.414-1.414l4.196 4.196 6.39-6.45a1 1 0 0 1 1.414-.006Z" clip-rule="evenodd"/></svg>
+                                        Đánh dấu đã đọc
+                                    </button>
                                 </form>
                             @endunless
                         </div>
