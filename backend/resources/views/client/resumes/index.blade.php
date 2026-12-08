@@ -93,12 +93,12 @@
                             <form method="POST" action="{{ route('candidate.resumes.default', $resume) }}" data-set-default-form @if ($resume->is_default) hidden @endif>
                                 @csrf
                                 @method('PATCH')
-                                <button type="submit" data-set-default-button class="text-xs font-semibold text-sky-800 underline underline-offset-4 hover:text-sky-950">Đặt làm CV mặc định</button>
+                                <button type="submit" data-set-default-button style="background-color:#eff6ff;color:#1e40af;border-color:#bfdbfe" class="inline-flex min-h-10 items-center gap-2 rounded-xl border px-3.5 text-xs font-bold shadow-sm transition hover:bg-sky-100 focus:outline-none focus:ring-4 focus:ring-sky-100"><svg aria-hidden="true" viewBox="0 0 20 20" fill="currentColor" class="size-4"><path d="m10 1.75 2.5 5.08 5.61.82-4.06 3.96.96 5.59L10 14.56l-5.01 2.64.96-5.59L1.89 7.65l5.61-.82L10 1.75Z"/></svg>Đặt làm CV mặc định</button>
                             </form>
                             <form method="POST" action="{{ route('candidate.resumes.destroy', $resume) }}" onsubmit="return confirm('CV đã dùng để ứng tuyển sẽ vẫn được lưu cho nhà tuyển dụng xem. Bạn có chắc muốn xóa CV này khỏi danh sách?')" class="ml-auto">
                                 @csrf
                                 @method('DELETE')
-                                <button type="submit" class="text-xs font-medium text-rose-700 underline underline-offset-4 hover:text-rose-900">Xóa CV</button>
+                                <button type="submit" style="background-color:#fff1f2;color:#be123c;border-color:#fecdd3" class="inline-flex min-h-10 items-center gap-2 rounded-xl border px-3.5 text-xs font-semibold transition hover:bg-rose-100 focus:outline-none focus:ring-4 focus:ring-rose-100"><svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" class="size-4"><path d="M3.5 5.5h13m-11.5 0 .8 11h9.4l.8-11M7.5 5.5V3.75h5V5.5m-4 3v5m3-5v5"/></svg>Xóa CV</button>
                             </form>
                         </div>
                     </article>
