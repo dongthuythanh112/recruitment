@@ -123,6 +123,12 @@
                             <svg aria-hidden="true" viewBox="0 0 20 20" fill="currentColor" class="size-3 shrink-0 text-paper/70 transition group-open:rotate-180"><path fill-rule="evenodd" d="M5.22 7.47a.75.75 0 0 1 1.06 0L10 11.19l3.72-3.72a.75.75 0 1 1 1.06 1.06l-4.25 4.25a.75.75 0 0 1-1.06 0L5.22 8.53a.75.75 0 0 1 0-1.06Z" clip-rule="evenodd" /></svg>
                         </summary>
                         <div class="absolute right-0 top-full z-20 mt-2 hidden min-w-48 rounded-xl border border-slate-200 bg-white p-2 text-ink shadow-xl shadow-slate-900/10 group-open:block">
+                            @if ($account->isActiveAdmin() && request()->routeIs('home'))
+                                <a href="{{ route('admin.statistics.index') }}" class="mb-2 flex min-h-10 items-center gap-2 rounded-lg bg-sky-50 px-3 py-2 text-sm font-bold text-sky-800 transition hover:bg-sky-100 focus:outline-none focus:ring-2 focus:ring-sky-500">
+                                    <svg aria-hidden="true" viewBox="0 0 20 20" fill="currentColor" class="size-4"><path fill-rule="evenodd" d="M2.5 3.75A1.25 1.25 0 0 1 3.75 2.5h12.5a1.25 1.25 0 0 1 1.25 1.25v12.5a1.25 1.25 0 0 1-1.25 1.25H3.75a1.25 1.25 0 0 1-1.25-1.25V3.75Zm3.25 10.5a.75.75 0 0 0 1.5 0v-2.5a.75.75 0 0 0-1.5 0v2.5Zm3.5 0a.75.75 0 0 0 1.5 0v-6.5a.75.75 0 0 0-1.5 0v6.5Zm3.5 0a.75.75 0 0 0 1.5 0v-4a.75.75 0 0 0-1.5 0v4Z" clip-rule="evenodd"/></svg>
+                                    Vào màn quản trị
+                                </a>
+                            @endif
                             @if ($account->role === \App\Models\User::ROLE_RECRUITER)
                                 <a href="{{ route('recruiter.profile.edit') }}" class="block rounded-lg px-3 py-2 text-sm font-medium text-ink hover:bg-sky-50">Hồ sơ nhà tuyển dụng</a>
                             @elseif ($account->role === \App\Models\User::ROLE_CANDIDATE)

@@ -23,7 +23,7 @@
 
 <div class="min-h-screen lg:flex">
     <aside class="border-b border-slate-200 bg-white lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-64 lg:shrink-0 lg:flex-col lg:border-r lg:border-b-0">
-        <a href="{{ route('admin.statistics.index') }}" class="group flex min-h-[4.5rem] items-center gap-3 border-b border-slate-100 px-4 py-3 sm:px-5">
+        <a href="{{ route('home') }}" class="group flex min-h-[4.5rem] items-center gap-3 border-b border-slate-100 px-4 py-3 sm:px-5">
             <span aria-hidden="true" class="grid size-10 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-sky-700 to-cyan-500 font-signage text-2xl font-extrabold !text-white shadow-sm shadow-sky-800/20">V</span>
             <span class="min-w-0">
                 <span class="block truncate text-sm font-bold tracking-tight text-slate-900">Việc Ngon</span>
