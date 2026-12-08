@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Recruiter;
 use App\Http\Controllers\Controller;
 use App\Models\Application;
 use App\Models\Notification;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -48,20 +49,28 @@ class NotificationController extends Controller
             : redirect()->route('recruiter.applications.index');
     }
 
-    public function markRead(Request $request, Notification $notification): RedirectResponse
+    public function markRead(Request $request, Notification $notification): RedirectResponse|JsonResponse
     {
         $this->assertOwned($request, $notification);
         $notification->update(['read_at' => $notification->read_at ?? now()]);
 
+        if ($request->expectsJson()) {
+            return response()->json(['ok' => true]);
+        }
+
         return back()->with('success', 'Đã đánh dấu thông báo là đã xem.');
     }
 
-    public function markAllRead(Request $request): RedirectResponse
+    public function markAllRead(Request $request): RedirectResponse|JsonResponse
     {
         $request->user()->userNotifications()
             ->where('created_at', '>=', now()->subMonths(3))
             ->whereNull('read_at')
             ->update(['read_at' => now()]);
+
+        if ($request->expectsJson()) {
+            return response()->json(['ok' => true]);
+        }
 
         return back()->with('success', 'Đã đánh dấu tất cả thông báo là đã xem.');
     }
