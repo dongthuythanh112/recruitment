@@ -19,7 +19,7 @@
                         <p class="mt-0.5 text-[11px] !text-white/75">CV đã lưu</p>
                     </div>
                     <div class="min-w-24 rounded-2xl border border-white/20 bg-white/10 px-4 py-3 text-center backdrop-blur-sm">
-                        <p class="text-2xl font-bold !text-white">{{ $resumes->where('is_default', true)->count() }}</p>
+                        <p data-default-resume-count class="text-2xl font-bold !text-white">{{ $resumes->where('is_default', true)->count() }}</p>
                         <p class="mt-0.5 text-[11px] !text-white/75">CV mặc định</p>
                     </div>
                 </div>
@@ -64,7 +64,7 @@
         <div class="mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_19rem]">
             <div class="space-y-4">
                 @forelse ($resumes as $resume)
-                    <article @class([
+                    <article data-resume-card data-is-default="{{ $resume->is_default ? 'true' : 'false' }}" @class([
                         'rounded-2xl border bg-white p-5 shadow-sm transition-shadow hover:shadow-md sm:p-6',
                         'border-sky-300 ring-2 ring-sky-100' => $resume->is_default,
                         'border-slate-200' => ! $resume->is_default,
@@ -75,9 +75,7 @@
                                 <div class="min-w-0">
                                     <div class="flex flex-wrap items-center gap-2">
                                         <h2 class="break-words font-semibold text-slate-900">{{ $resume->title }}</h2>
-                                        @if ($resume->is_default)
-                                            <span class="rounded-full bg-sky-100 px-2.5 py-1 text-[11px] font-semibold text-sky-900">CV mặc định</span>
-                                        @endif
+                                        <span data-resume-default-badge @if (! $resume->is_default) hidden @endif class="rounded-full bg-sky-100 px-2.5 py-1 text-[11px] font-semibold text-sky-900">CV mặc định</span>
                                     </div>
                                     <p class="mt-1 break-all text-xs text-slate-500">{{ $resume->original_filename }} · Tải lên {{ $resume->created_at?->format('d/m/Y') }}</p>
                                     @if ($resume->applications_count > 0)
@@ -92,13 +90,11 @@
                         </div>
 
                         <div class="mt-4 flex flex-wrap items-center gap-3 border-t border-slate-100 pt-4">
-                            @unless ($resume->is_default)
-                                <form method="POST" action="{{ route('candidate.resumes.default', $resume) }}">
-                                    @csrf
-                                    @method('PATCH')
-                                    <button type="submit" class="text-xs font-semibold text-sky-800 underline underline-offset-4 hover:text-sky-950">Đặt làm CV mặc định</button>
-                                </form>
-                            @endunless
+                            <form method="POST" action="{{ route('candidate.resumes.default', $resume) }}" data-set-default-form @if ($resume->is_default) hidden @endif>
+                                @csrf
+                                @method('PATCH')
+                                <button type="submit" data-set-default-button class="text-xs font-semibold text-sky-800 underline underline-offset-4 hover:text-sky-950">Đặt làm CV mặc định</button>
+                            </form>
                             <form method="POST" action="{{ route('candidate.resumes.destroy', $resume) }}" onsubmit="return confirm('CV đã dùng để ứng tuyển sẽ vẫn được lưu cho nhà tuyển dụng xem. Bạn có chắc muốn xóa CV này khỏi danh sách?')" class="ml-auto">
                                 @csrf
                                 @method('DELETE')
@@ -137,4 +133,62 @@
             </aside>
         </div>
     </section>
+    <script>
+        (() => {
+            const showSuccessToast = () => {
+                const toast = document.createElement('div');
+                toast.className = 'fixed inset-x-4 top-4 z-50 mx-auto flex max-w-md items-start gap-3 rounded-2xl border border-emerald-200 bg-white p-4 text-left text-emerald-950 shadow-xl shadow-slate-900/15 sm:inset-x-auto sm:right-5';
+                toast.setAttribute('role', 'status');
+                toast.setAttribute('aria-live', 'polite');
+                toast.innerHTML = '<span class="grid size-9 shrink-0 place-items-center rounded-full bg-emerald-100 text-emerald-700" aria-hidden="true"><svg viewBox="0 0 20 20" fill="currentColor" class="size-5"><path fill-rule="evenodd" d="M16.704 5.29a1 1 0 0 1 .006 1.414l-7.25 7.312a1 1 0 0 1-1.42.006l-3.75-3.688a1 1 0 1 1 1.403-1.426l3.04 2.987 6.557-6.611a1 1 0 0 1 1.414.006Z" clip-rule="evenodd" /></svg></span><div class="min-w-0 flex-1 pt-1"><p class="text-sm font-semibold">Thành công</p><p class="mt-0.5 text-sm leading-5 text-slate-600">Đặt CV mặc định thành công.</p></div><button type="button" aria-label="Đóng thông báo" class="grid size-8 shrink-0 place-items-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"><svg viewBox="0 0 20 20" fill="currentColor" class="size-4"><path d="M4.22 4.22a.75.75 0 0 1 1.06 0L10 8.94l4.72-4.72a.75.75 0 1 1 1.06 1.06L11.06 10l4.72 4.72a.75.75 0 1 1-1.06 1.06L10 11.06l-4.72 4.72a.75.75 0 1 1-1.06-1.06L8.94 10 4.22 5.28a.75.75 0 0 1 0-1.06Z" /></svg></button>';
+                const dismiss = () => toast.remove();
+                toast.querySelector('button').addEventListener('click', dismiss);
+                document.body.append(toast);
+                window.setTimeout(dismiss, 5000);
+            };
+            document.querySelectorAll('[data-set-default-form]').forEach((form) => {
+                form.addEventListener('submit', async (event) => {
+                    event.preventDefault();
+
+                    const button = form.querySelector('[data-set-default-button]');
+                    const selectedCard = form.closest('[data-resume-card]');
+                    if (button) button.disabled = true;
+
+                    try {
+                        const response = await fetch(form.action, {
+                            method: 'POST',
+                            body: new FormData(form),
+                            headers: {
+                                Accept: 'application/json',
+                                'X-Requested-With': 'XMLHttpRequest',
+                            },
+                            credentials: 'same-origin',
+                        });
+
+                        if (!response.ok || !(await response.json()).ok) {
+                            throw new Error('Could not set the default resume.');
+                        }
+
+                        document.querySelectorAll('[data-resume-card]').forEach((card) => {
+                            const isDefault = card === selectedCard;
+                            card.dataset.isDefault = String(isDefault);
+                            card.classList.toggle('border-sky-300', isDefault);
+                            card.classList.toggle('ring-2', isDefault);
+                            card.classList.toggle('ring-sky-100', isDefault);
+                            card.classList.toggle('border-slate-200', !isDefault);
+                            card.querySelector('[data-resume-default-badge]')?.toggleAttribute('hidden', !isDefault);
+                            const defaultForm = card.querySelector('[data-set-default-form]');
+                            if (defaultForm) defaultForm.hidden = isDefault;
+                        });
+
+                        const defaultCount = document.querySelector('[data-default-resume-count]');
+                        if (defaultCount) defaultCount.textContent = '1';
+                        showSuccessToast();
+                    } catch {
+                        if (button) button.disabled = false;
+                    }
+                });
+            });
+        })();
+    </script>
 @endsection

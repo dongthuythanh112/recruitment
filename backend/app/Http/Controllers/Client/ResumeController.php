@@ -7,6 +7,7 @@ use App\Models\CandidateProfile;
 use App\Models\Resume;
 use App\Models\User;
 use App\Services\CandidateSearchability;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -87,7 +88,7 @@ class ResumeController extends Controller
         return redirect()->route('candidate.resumes.index')->with('success', 'Đã tải CV lên thành công.');
     }
 
-    public function setDefault(Request $request, Resume $resume): RedirectResponse
+    public function setDefault(Request $request, Resume $resume): RedirectResponse|JsonResponse
     {
         $candidate = $this->candidate($request);
         $this->assertOwnedResume($candidate, $resume);
@@ -96,6 +97,10 @@ class ResumeController extends Controller
             $candidate->resumes()->lockForUpdate()->update(['is_default' => false]);
             $resume->update(['is_default' => true]);
         });
+
+        if ($request->expectsJson()) {
+            return response()->json(['ok' => true]);
+        }
 
         return back()->with('success', 'Đã chọn CV mặc định. CV này sẽ được dùng trước khi ứng tuyển.');
     }
