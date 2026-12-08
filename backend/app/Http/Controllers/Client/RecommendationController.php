@@ -26,6 +26,8 @@ class RecommendationController extends Controller
         return view('client.recommendations.index', [
             'recommendedJobs' => $suggestions['matched'],
             'featuredJobs' => $suggestions['featured'],
+            'hasProfile' => $suggestions['hasProfile'],
+            'aiAvailable' => $suggestions['aiAvailable'],
         ]);
     }
 }

@@ -79,4 +79,14 @@ class CandidateProfile extends Model
     {
         return $this->hasMany(Conversation::class, 'candidate_id');
     }
+
+    public function jobRecommendations(): HasMany
+    {
+        return $this->hasMany(JobRecommendation::class, 'candidate_id');
+    }
+
+    public function candidateRecommendations(): HasMany
+    {
+        return $this->hasMany(CandidateRecommendation::class, 'candidate_id');
+    }
 }

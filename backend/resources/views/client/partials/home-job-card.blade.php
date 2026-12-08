@@ -5,6 +5,16 @@
         </span>
 
         <span class="flex min-w-0 flex-1 flex-col self-stretch">
+            @if (($matchScore ?? null) !== null || ($isApplied ?? false))
+                <span class="mb-1.5 flex flex-wrap items-center gap-1.5">
+                    @if (($matchScore ?? null) !== null)
+                        <span class="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700 ring-1 ring-emerald-200/70">Phù hợp {{ (int) round((float) $matchScore) }}%</span>
+                    @endif
+                    @if ($isApplied ?? false)
+                        <span class="rounded-full bg-sky-50 px-2 py-0.5 text-[10px] font-bold text-sky-800 ring-1 ring-sky-200">Đã ứng tuyển</span>
+                    @endif
+                </span>
+            @endif
             <span class="line-clamp-2 text-sm font-bold leading-5 text-slate-900 transition group-hover:text-sky-800 sm:text-base">{{ $job->title }}</span>
             <span class="mt-1 truncate text-xs font-medium text-slate-500 sm:text-sm">{{ $job->company->name }}</span>
             <span class="mt-auto grid grid-cols-2 items-center gap-3 pt-4 text-xs text-slate-600">

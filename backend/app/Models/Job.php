@@ -238,4 +238,14 @@ class Job extends Model
     {
         return $this->hasMany(JobModerationHistory::class);
     }
+
+    public function jobRecommendations(): HasMany
+    {
+        return $this->hasMany(JobRecommendation::class, 'job_id');
+    }
+
+    public function candidateRecommendations(): HasMany
+    {
+        return $this->hasMany(CandidateRecommendation::class, 'job_id');
+    }
 }
