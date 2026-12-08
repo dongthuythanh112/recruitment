@@ -7,6 +7,7 @@ use App\Models\Company;
 use App\Models\Industry;
 use App\Models\Job;
 use App\Models\Skill;
+use App\Services\Ai\VectorSyncService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -84,6 +85,8 @@ class JobController extends Controller
             return $job;
         });
 
+        app(VectorSyncService::class)->dispatchJobSync((int) $job->id);
+
         return redirect()->route('admin.jobs.show', $job)->with('success', 'Đã tạo tin tuyển dụng, tin đang chờ duyệt.');
     }
 
@@ -102,6 +105,8 @@ class JobController extends Controller
             $job->update(collect($data)->except('skills')->all());
             $this->syncSkills($job, $data['skills'] ?? []);
         });
+
+        app(VectorSyncService::class)->dispatchJobSync((int) $job->id);
 
         return redirect()->route('admin.jobs.show', $job)->with('success', 'Đã cập nhật tin tuyển dụng.');
     }

@@ -102,8 +102,11 @@
                 </div>
                 <div class="mt-5 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
                     @foreach ($homeSuggestions as $suggestion)
-                        @php($job = $suggestion['job'])
-                        @include('client.partials.home-job-card', ['job' => $job])
+                        @include('client.partials.home-job-card', [
+                            'job' => $suggestion['job'],
+                            'matchScore' => $suggestion['score'] ?? null,
+                            'isApplied' => $suggestion['applied'] ?? false,
+                        ])
                     @endforeach
                 </div>
             </div>

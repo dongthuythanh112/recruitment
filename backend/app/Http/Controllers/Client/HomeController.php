@@ -37,15 +37,24 @@ class HomeController extends Controller
             && $request->user()?->status === User::STATUS_ACTIVE
                 ? ($request->user()->candidateProfile()->with('skills')->first() ?? new CandidateProfile())
                 : null;
-        $jobSuggestions = $recommendations->recommend($candidate, PHP_INT_MAX);
+        $jobSuggestions = $recommendations->recommend($candidate, 6);
         $savedJobIds = $candidate && $candidate->exists
             ? $candidate->savedJobs()->pluck('jobs.id')->map(fn ($id) => (int) $id)->all()
+            : [];
+        $appliedJobIds = $candidate && $candidate->exists
+            ? $candidate->applications()->where('status', '!=', 'withdrawn')->pluck('job_id')->map(fn ($id) => (int) $id)->all()
             : [];
         $homeSuggestions = $jobSuggestions['matched']->map(fn (array $suggestion) => [
             'job' => $suggestion['job'],
             'reasons' => $suggestion['reasons'],
-        ])->concat($jobSuggestions['featured']->map(fn (Job $job) => ['job' => $job, 'reasons' => []]))
-            ->sortByDesc(fn (array $suggestion) => $suggestion['job']->published_at?->timestamp ?? 0)
+            'score' => $suggestion['score'] ?? null,
+            'applied' => $suggestion['applied'] ?? false,
+        ])->concat($jobSuggestions['featured']->map(fn (Job $job) => [
+            'job' => $job,
+            'reasons' => [],
+            'score' => null,
+            'applied' => in_array((int) $job->id, $appliedJobIds, true),
+        ]))
             ->take(3)
             ->values();
 

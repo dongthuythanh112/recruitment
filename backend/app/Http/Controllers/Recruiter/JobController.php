@@ -9,6 +9,7 @@ use App\Models\Notification;
 use App\Models\RecruiterProfile;
 use App\Models\Skill;
 use App\Models\User;
+use App\Services\Ai\VectorSyncService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -70,6 +71,8 @@ class JobController extends Controller
             return $job;
         });
 
+        app(VectorSyncService::class)->dispatchJobSync((int) $job->id);
+
         return redirect()->route('recruiter.jobs.index')->with('success', 'Đã tạo tin tuyển dụng ở trạng thái nháp. Bạn có thể gửi tin để quản trị viên duyệt.');
     }
 
@@ -105,6 +108,8 @@ class JobController extends Controller
 
             $this->syncSkills($job, $data['skills'] ?? []);
         });
+
+        app(VectorSyncService::class)->dispatchJobSync((int) $job->id);
 
         $message = $needsReview
             ? 'Đã cập nhật tin. Tin đã chuyển về trạng thái chờ duyệt và tạm thời không hiển thị công khai.'

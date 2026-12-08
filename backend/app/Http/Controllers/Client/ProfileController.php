@@ -8,6 +8,7 @@ use App\Models\Education;
 use App\Models\Experience;
 use App\Models\Skill;
 use App\Models\User;
+use App\Services\Ai\VectorSyncService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -121,6 +122,8 @@ class ProfileController extends Controller
 
             $candidate->skills()->sync($sync);
         });
+
+        app(VectorSyncService::class)->dispatchCandidateSync((int) $candidate->id);
 
         return back()->with('success', 'Đã cập nhật kỹ năng.');
     }

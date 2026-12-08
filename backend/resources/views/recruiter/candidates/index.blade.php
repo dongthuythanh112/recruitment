@@ -8,9 +8,9 @@
         <div class="mx-auto max-w-6xl px-4 py-10 sm:py-14">
             <div class="flex flex-wrap items-end justify-between gap-4">
                 <div>
-                    <p class="text-xs font-bold uppercase tracking-[0.16em] text-sky-800">Tuyển dụng phù hợp hơn</p>
+                    <p class="text-xs font-bold uppercase tracking-[0.16em] text-sky-800">Gợi ý ứng viên bằng AI</p>
                     <h1 class="mt-2 text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl">Gợi ý ứng viên</h1>
-                    <p class="mt-2 max-w-3xl text-sm leading-6 text-slate-600">Chỉ hiển thị hồ sơ ứng viên đã bật chế độ tìm kiếm. Hệ thống xếp hạng theo vị trí mong muốn và kinh nghiệm làm việc, địa điểm, số năm kinh nghiệm, mức lương mong muốn và kỹ năng phù hợp.</p>
+                    <p class="mt-2 max-w-3xl text-sm leading-6 text-slate-600">Chỉ hiển thị hồ sơ ứng viên đã bật chế độ tìm kiếm. Hệ thống AI phân tích ngữ nghĩa hồ sơ ứng viên kết hợp kỹ năng, địa điểm, kinh nghiệm và mức lương để xếp hạng theo độ phù hợp.</p>
                 </div>
                 <span class="rounded-full bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 ring-1 ring-slate-200">{{ $candidates->total() }} ứng viên phù hợp</span>
             </div>
@@ -88,7 +88,9 @@
                                     <h2 class="truncate font-bold text-slate-900">{{ $candidate->user->name }}</h2>
                                     <p class="mt-1 line-clamp-2 text-sm text-slate-600">{{ $candidate->desired_position ?: 'Đang tìm kiếm cơ hội phù hợp' }}</p>
                                 </div>
-                                <span class="shrink-0 rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-bold text-emerald-700">{{ $hasCriteria ? count($candidate->recommendation_reasons).' tiêu chí khớp' : 'Đang tìm việc' }}</span>
+                                <span class="shrink-0 rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-bold text-emerald-700 ring-1 ring-emerald-200/70">
+                                    {{ $candidate->recommendation_score !== null ? 'Phù hợp '.(int) round((float) $candidate->recommendation_score).'%' : 'Đang tìm việc' }}
+                                </span>
                             </div>
                             <div class="mt-4 flex flex-wrap gap-2 text-xs text-slate-600">
                                 @if ($candidate->address)<span class="rounded-lg bg-slate-50 px-2.5 py-1.5">{{ $candidate->address }}</span>@endif
@@ -101,9 +103,6 @@
                                         <span class="rounded-full bg-sky-50 px-2.5 py-1 text-[10px] font-semibold text-sky-800">{{ $skill->name }}</span>
                                     @endforeach
                                 </div>
-                            @endif
-                            @if ($candidate->recommendation_reasons)
-                                <p class="mt-3 text-[11px] leading-5 text-slate-500">{{ implode(' · ', $candidate->recommendation_reasons) }}</p>
                             @endif
                             <a href="{{ route('recruiter.candidates.show', $candidate) }}" class="mt-auto inline-flex min-h-10 items-center justify-center rounded-xl bg-sky-800 px-4 py-2 text-sm font-bold text-white transition hover:bg-sky-900">Xem hồ sơ</a>
                         </article>

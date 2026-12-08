@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\CandidateProfile;
 use App\Models\Resume;
 use App\Models\User;
+use App\Services\Ai\VectorSyncService;
 use App\Services\CandidateSearchability;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -39,6 +40,7 @@ class ResumeController extends Controller
         $enabled = (bool) $data['searchable'];
 
         $searchability->setEnabled((int) $candidate->id, $enabled);
+        app(VectorSyncService::class)->dispatchCandidatePayloadSync((int) $candidate->id);
 
         return redirect()->route('candidate.resumes.index')->with(
             'success',
