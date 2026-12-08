@@ -86,19 +86,25 @@
                             <td class="px-4 py-3.5 text-center">
                                 <span class="inline-flex min-w-10 items-center justify-center rounded-lg bg-slate-100 px-2.5 py-1.5 text-xs font-semibold tabular-nums text-slate-600">{{ number_format($industry->children_count) }}</span>
                             </td>
-                            <td class="whitespace-nowrap px-4 py-3.5"><x-admin.badge :status="$industry->status" :label="\App\Models\Industry::STATUS_LABELS[$industry->status] ?? $industry->status" /></td>
+                            <td class="whitespace-nowrap px-4 py-3.5"><x-admin.badge :status="$industry->status" :label="\App\Models\Industry::STATUS_LABELS[$industry->status] ?? $industry->status" style="{{ $industry->status === 'active' ? 'background-color:#eff6ff;color:#1e40af;--tw-ring-color:#bfdbfe' : 'background-color:#fff1f2;color:#be123c;--tw-ring-color:#fecdd3' }}" /></td>
                             <td class="px-4 py-3.5">
                                 <div class="flex items-center justify-end gap-1.5">
                                     <a href="{{ route('admin.industries.edit', $industry) }}" aria-label="Sửa {{ $industry->name }}" title="Sửa ngành nghề" class="grid size-9 place-items-center rounded-lg text-slate-500 transition hover:bg-sky-100 hover:text-sky-800 focus:outline-none focus:ring-2 focus:ring-sky-500">
                                         <svg aria-hidden="true" viewBox="0 0 20 20" fill="currentColor" class="size-4"><path d="m13.59 3.41 3 3a1.5 1.5 0 0 1 0 2.12l-8.3 8.3-4.3.95.95-4.3 8.3-8.3a1.5 1.5 0 0 1 2.12 0ZM4.84 14.4l.76.76 1.52-.34-1.94-1.94-.34 1.52Z"/></svg>
                                     </a>
-                                    <form method="POST" action="{{ route('admin.industries.destroy', $industry) }}" onsubmit="return confirm('Xóa ngành nghề này?')">
-                                        @csrf
-                                        @method('DELETE')
-                                        <button type="submit" aria-label="Xóa {{ $industry->name }}" title="Xóa ngành nghề" class="grid size-9 place-items-center rounded-lg text-slate-400 transition hover:bg-rose-50 hover:text-rose-700 focus:outline-none focus:ring-2 focus:ring-rose-500">
+                                    @if ((int) $industry->jobs_count === 0)
+                                        <form method="POST" action="{{ route('admin.industries.destroy', $industry) }}" data-industry-delete-form data-confirm-message="Bạn có chắc muốn xóa ngành nghề {{ $industry->name }}?">
+                                            @csrf
+                                            @method('DELETE')
+                                            <button type="submit" aria-label="Xóa {{ $industry->name }}" title="Xóa ngành nghề" class="grid size-9 place-items-center rounded-lg text-slate-400 transition hover:bg-rose-50 hover:text-rose-700 focus:outline-none focus:ring-2 focus:ring-rose-500">
+                                                <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="size-4"><path d="M3.5 5.5h13m-11.5 0 .8 11h9.4l.8-11M7.5 5.5V3.75h5V5.5m-4 3v5m3-5v5"/></svg>
+                                            </button>
+                                        </form>
+                                    @else
+                                        <button type="button" disabled aria-label="Không thể xóa {{ $industry->name }}" title="Không thể xóa vì ngành nghề đang có tin tuyển dụng" class="grid size-9 cursor-not-allowed place-items-center rounded-lg text-slate-300 opacity-60">
                                             <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="size-4"><path d="M3.5 5.5h13m-11.5 0 .8 11h9.4l.8-11M7.5 5.5V3.75h5V5.5m-4 3v5m3-5v5"/></svg>
                                         </button>
-                                    </form>
+                                    @endif
                                 </div>
                             </td>
                         </tr>
@@ -118,4 +124,6 @@
         </div>
         <div class="border-t border-slate-100 px-4 py-3 sm:px-5">{{ $industries->links('admin.partials.pagination') }}</div>
     </div>
+
+    @include('admin.industries._delete-confirmation')
 @endsection

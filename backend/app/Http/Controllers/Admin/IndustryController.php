@@ -66,10 +66,6 @@ class IndustryController extends Controller
             return back()->with('error', 'Ngành nghề đang có tin tuyển dụng nên không thể xóa. Hãy chuyển sang "Ngừng dùng".');
         }
 
-        if ($industry->children()->exists()) {
-            return back()->with('error', 'Ngành nghề đang có ngành con nên không thể xóa.');
-        }
-
         $industry->delete();
 
         return redirect()->route('admin.industries.index')->with('success', 'Đã xóa ngành nghề.');
