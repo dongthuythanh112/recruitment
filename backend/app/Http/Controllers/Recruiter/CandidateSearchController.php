@@ -35,14 +35,8 @@ class CandidateSearchController extends Controller
 
         $jobs = $request->user()->createdJobs()
             ->published()
-            ->with(['skills', 'industry.parent'])
             ->latest('published_at')
-            ->get([
-                'id', 'company_id', 'created_by', 'industry_id', 'title', 'description',
-                'requirements', 'benefits', 'employment_type', 'workplace_type',
-                'location', 'salary_min', 'salary_max', 'salary_currency',
-                'experience_years', 'status', 'published_at', 'deadline',
-            ]);
+            ->get(['id', 'title', 'experience_years', 'salary_min', 'salary_max', 'published_at']);
 
         $manualPosition = trim((string) ($data['position'] ?? ''));
         $hasManualCriteria = collect($data)->except('job_id')->contains(fn ($value) => $value !== null && $value !== '');
@@ -50,7 +44,7 @@ class CandidateSearchController extends Controller
         $filters = [
             'job_id' => $selectedJob?->id ?? '',
             'position' => $manualPosition !== '' ? $manualPosition : ($selectedJob?->title ?? ''),
-            'location' => trim((string) ($data['location'] ?? '')) ?: ($selectedJob?->location ?? ''),
+            'location' => trim((string) ($data['location'] ?? '')),
             'experience_min' => $data['experience_min'] ?? $selectedJob?->experience_years,
             'salary_min' => $data['salary_min'] ?? $selectedJob?->salary_min,
             'salary_max' => $data['salary_max'] ?? $selectedJob?->salary_max,

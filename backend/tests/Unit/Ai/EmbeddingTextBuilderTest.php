@@ -51,6 +51,7 @@ class EmbeddingTextBuilderTest extends TestCase
         $this->assertStringContainsString('Công nghệ thông tin - Phát triển phần mềm', $built['text']);
         $this->assertStringContainsString('Kỹ năng bắt buộc: PHP', $built['text']);
         $this->assertStringContainsString('Kỹ năng ưu tiên: Laravel', $built['text']);
+        $this->assertStringNotContainsString('Địa điểm:', $built['text']);
         $this->assertSame('ho chi minh', $built['payload']['location_normalized']);
         $this->assertSame('approved', $built['payload']['status']);
         $this->assertSame(['php', 'laravel'], $built['payload']['skills']);
@@ -95,6 +96,7 @@ class EmbeddingTextBuilderTest extends TestCase
         $this->assertStringContainsString('Backend Developer - tại Công ty ABC', $built['text']);
         $this->assertStringContainsString('Kỹ sư - Công nghệ thông tin - tại Đại học Bách Khoa', $built['text']);
         $this->assertStringNotContainsString('CV Đặc Biệt Không Dùng Để Embed', $built['text']);
+        $this->assertStringNotContainsString('Địa điểm sinh sống:', $built['text']);
         $this->assertSame('ho chi minh', $built['payload']['location_normalized']);
         $this->assertTrue($built['payload']['is_searchable']);
     }

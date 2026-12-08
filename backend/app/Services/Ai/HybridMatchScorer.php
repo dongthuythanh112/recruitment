@@ -24,8 +24,8 @@ class HybridMatchScorer
         $candidate->loadMissing('skills');
 
         $semanticPct = max(0.0, min(1.0, $cosineScore)) * 100.0;
-        $weightedSum = $semanticPct * 55.0;
-        $activeWeight = 55.0;
+        $weightedSum = $semanticPct * 60.0;
+        $activeWeight = 60.0;
 
         $reasons = [];
         if ($semanticPct >= 70.0) {
@@ -92,16 +92,6 @@ class HybridMatchScorer
             }
         }
 
-        $locationPct = $this->locationScore($job, $candidate);
-        if ($locationPct !== null) {
-            $weightedSum += $locationPct * 5.0;
-            $activeWeight += 5.0;
-
-            if ($locationPct >= 100.0) {
-                $reasons[] = $job->workplace_type === 'remote' ? 'Hỗ trợ làm việc từ xa' : 'Địa điểm phù hợp';
-            }
-        }
-
         $finalScore = round(max(0.0, min(100.0, $weightedSum / $activeWeight)), 2);
 
         if ($reasons === []) {
@@ -118,7 +108,6 @@ class HybridMatchScorer
                 'matched_skills' => $matchedSkillNames,
                 'experience_score' => $experiencePct !== null ? round($experiencePct, 2) : null,
                 'salary_score' => $salaryPct !== null ? round($salaryPct, 2) : null,
-                'location_score' => $locationPct !== null ? round($locationPct, 2) : null,
             ],
         ];
     }
@@ -149,25 +138,5 @@ class HybridMatchScorer
         $reference = max(1.0, is_finite($jobMax) ? $jobMax : $jobMin, is_finite($candMax) ? $candMax : $candMin);
 
         return max(0.0, 100.0 - (($gap / $reference) * 150.0));
-    }
-
-    private function locationScore(Job $job, CandidateProfile $candidate): ?float
-    {
-        if ($job->workplace_type === 'remote') {
-            return 100.0;
-        }
-
-        $jobLoc = $this->textBuilder->normalizeLocation($job->location);
-        $candLoc = $this->textBuilder->normalizeLocation($candidate->address);
-
-        if ($jobLoc === '' || $candLoc === '') {
-            return null;
-        }
-
-        if ($jobLoc === $candLoc || str_contains($candLoc, $jobLoc) || str_contains($jobLoc, $candLoc)) {
-            return 100.0;
-        }
-
-        return 0.0;
     }
 }

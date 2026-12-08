@@ -62,14 +62,14 @@ class HybridMatchScorerTest extends TestCase
         $this->assertSame(['PHP', 'Laravel'], $result['details']['matched_skills']);
         $this->assertSame(100.0, $result['details']['experience_score']);
         $this->assertSame(100.0, $result['details']['salary_score']);
-        $this->assertSame(100.0, $result['details']['location_score']);
+        $this->assertArrayNotHasKey('location_score', $result['details']);
         $this->assertNotEmpty($result['reasons']);
     }
 
-    public function test_remote_job_grants_full_location_score_regardless_of_address(): void
+    public function test_location_does_not_affect_match_score(): void
     {
         $recruiter = User::factory()->recruiter()->create();
-        $company = Company::create(['name' => 'Remote Corp']);
+        $company = Company::create(['name' => 'Onsite Corp']);
         $industry = Industry::create(['name' => 'Design']);
 
         $job = Job::create([
@@ -77,22 +77,36 @@ class HybridMatchScorerTest extends TestCase
             'created_by' => $recruiter->id,
             'industry_id' => $industry->id,
             'title' => 'UI Designer',
-            'description' => 'Remote design work',
-            'workplace_type' => 'remote',
+            'description' => 'Onsite design work',
+            'workplace_type' => 'onsite',
             'location' => 'Đà Nẵng',
             'status' => Job::STATUS_APPROVED,
         ]);
 
-        $candUser = User::factory()->create();
-        $candidate = CandidateProfile::create([
-            'user_id' => $candUser->id,
+        $candUser1 = User::factory()->create();
+        $sameLocationCandidate = CandidateProfile::create([
+            'user_id' => $candUser1->id,
+            'desired_position' => 'UI Designer',
+            'address' => 'Đà Nẵng',
+        ]);
+
+        $candUser2 = User::factory()->create();
+        $differentLocationCandidate = CandidateProfile::create([
+            'user_id' => $candUser2->id,
             'desired_position' => 'UI Designer',
             'address' => 'Hà Nội',
         ]);
 
-        $result = app(HybridMatchScorer::class)->score($job, $candidate, 0.80);
+        $scorer = app(HybridMatchScorer::class);
+        $sameResult = $scorer->score($job, $sameLocationCandidate, 0.80);
+        $diffResult = $scorer->score($job, $differentLocationCandidate, 0.80);
 
-        $this->assertSame(100.0, $result['details']['location_score']);
-        $this->assertContains('Hỗ trợ làm việc từ xa', $result['reasons']);
+        $this->assertSame($sameResult['match_score'], $diffResult['match_score']);
+        $this->assertArrayNotHasKey('location_score', $sameResult['details']);
+        $this->assertArrayNotHasKey('location_score', $diffResult['details']);
+        $this->assertNotContains('Địa điểm phù hợp', $sameResult['reasons']);
+        $this->assertNotContains('Hỗ trợ làm việc từ xa', $sameResult['reasons']);
+        $this->assertNotContains('Địa điểm phù hợp', $diffResult['reasons']);
+        $this->assertNotContains('Hỗ trợ làm việc từ xa', $diffResult['reasons']);
     }
 }

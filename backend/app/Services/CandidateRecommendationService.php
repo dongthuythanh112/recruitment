@@ -14,7 +14,6 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Str;
 
 class CandidateRecommendationService
 {
@@ -62,112 +61,211 @@ class CandidateRecommendationService
             ];
         }
 
+        if (! $isCustomPosition) {
+            return [
+                'candidates' => $this->readFromDatabase($searchableIds, $jobs, $selectedJob, $filters),
+                'aiAvailable' => (bool) config('ai.enabled'),
+            ];
+        }
+
         if (! config('ai.enabled')) {
             return [
-                'candidates' => $this->fallback($searchableIds, $jobs, $selectedJob, $filters, $isCustomPosition ? $manualPosition : ''),
+                'candidates' => $this->fallbackKeywordSearch($manualPosition, $searchableIds, $filters),
                 'aiAvailable' => false,
             ];
         }
 
         try {
-            if ($isCustomPosition) {
-                $candidates = $this->searchByQueryText($manualPosition, $searchableIds, $filters);
-            } elseif ($selectedJob !== null) {
-                $candidates = $this->recommendForJobs(collect([$selectedJob]), $searchableIds, $filters);
-            } else {
-                $candidates = $this->recommendForJobs($jobs->take(10), $searchableIds, $filters);
-            }
-
-            return ['candidates' => $candidates, 'aiAvailable' => true];
+            return [
+                'candidates' => $this->searchByQueryText($manualPosition, $searchableIds, $filters),
+                'aiAvailable' => true,
+            ];
         } catch (\Throwable $exception) {
-            Log::warning('AI CandidateRecommendation fallback to DB', [
-                'selected_job_id' => $selectedJob?->id,
+            Log::warning('AI CandidateRecommendation custom search fallback to DB', [
+                'position' => $manualPosition,
                 'error' => $exception->getMessage(),
             ]);
 
             return [
-                'candidates' => $this->fallback($searchableIds, $jobs, $selectedJob, $filters, $isCustomPosition ? $manualPosition : ''),
+                'candidates' => $this->fallbackKeywordSearch($manualPosition, $searchableIds, $filters),
                 'aiAvailable' => false,
             ];
         }
     }
 
     /**
-     * @param  Collection<int, Job>  $targetJobs
-     * @param  array<int, int>  $searchableIds
-     * @param  array<string, mixed>  $filters
-     * @return Collection<int, CandidateProfile>
+     * Tính toán lại gợi ý ứng viên bằng AI cho toàn bộ tin tuyển dụng đang mở và lưu vào DB.
+     *
+     * @return array{processed: int, updated: int, skipped: int, failed: int}
      */
-    private function recommendForJobs(Collection $targetJobs, array $searchableIds, array $filters): Collection
+    public function refreshAll(?int $limit = null): array
     {
-        if ($targetJobs->isEmpty()) {
-            return collect();
+        $stats = ['processed' => 0, 'updated' => 0, 'skipped' => 0, 'failed' => 0];
+
+        if (! config('ai.enabled')) {
+            return $stats;
         }
 
-        $qdrantFilter = $this->candidateQdrantFilter();
-        $minSimilarity = (float) config('ai.min_similarity', 0.45);
-        $bestByCandidate = [];
+        $searchableIds = $this->searchability->candidateIds();
 
-        foreach ($targetJobs as $job) {
-            $jobVector = $this->resolveJobVector($job);
-            $hits = $this->qdrant->search(
-                $this->qdrant->candidatesCollection(),
-                $jobVector,
-                60,
-                $qdrantFilter,
-                $minSimilarity,
-            );
+        if ($searchableIds === [] || Job::published()->doesntExist()) {
+            CandidateRecommendation::where('status', CandidateRecommendation::STATUS_SUGGESTED)->delete();
 
-            if ($hits === []) {
+            return $stats;
+        }
+
+        CandidateRecommendation::query()
+            ->where('status', CandidateRecommendation::STATUS_SUGGESTED)
+            ->where(fn ($query) => $query
+                ->whereDoesntHave('job', fn ($q) => $q->published())
+                ->orWhereNotIn('candidate_id', $searchableIds)
+                ->orWhereDoesntHave('candidate.user', fn ($q) => $q->where('status', User::STATUS_ACTIVE)))
+            ->delete();
+
+        $limit = $limit ?? (int) config('ai.candidate_recommendations_limit', 60);
+        $collectionsEnsured = false;
+
+        Job::published()
+            ->with(['company', 'industry.parent', 'skills'])
+            ->chunkById(50, function (Collection $jobs) use (&$stats, &$collectionsEnsured, $searchableIds, $limit): void {
+                $chunkIds = $jobs->pluck('id')->map(fn ($id) => (int) $id)->all();
+
+                try {
+                    $existingPoints = $this->qdrant->retrievePoints(
+                        $this->qdrant->jobsCollection(),
+                        $chunkIds,
+                        true,
+                    );
+                } catch (\Throwable $exception) {
+                    $stats['processed'] += $jobs->count();
+                    $stats['failed'] += $jobs->count();
+                    Log::warning('AI CandidateRecommendation batch retrievePoints failed', [
+                        'job_ids' => $chunkIds,
+                        'error' => $exception->getMessage(),
+                    ]);
+
+                    return;
+                }
+
+                foreach ($jobs as $job) {
+                    $stats['processed']++;
+
+                    try {
+                        $this->computeAndStoreForJob(
+                            $job,
+                            $searchableIds,
+                            $limit,
+                            $existingPoints[(int) $job->id] ?? null,
+                            $collectionsEnsured,
+                        );
+                        $stats['updated']++;
+                    } catch (\Throwable $exception) {
+                        $stats['failed']++;
+                        Log::warning('AI CandidateRecommendation refresh failed for job', [
+                            'job_id' => $job->id,
+                            'error' => $exception->getMessage(),
+                        ]);
+                    }
+                }
+            });
+
+        return $stats;
+    }
+
+    /**
+     * Tính toán lại gợi ý ứng viên bằng AI cho một tin tuyển dụng cụ thể.
+     *
+     * @param  array<int, int>|null  $searchableIds
+     */
+    public function refreshForJob(Job $job, ?array $searchableIds = null, ?int $limit = null): bool
+    {
+        if (! config('ai.enabled') || ! $job->exists) {
+            return false;
+        }
+
+        $searchableIds ??= $this->searchability->candidateIds();
+        if ($searchableIds === []) {
+            $this->syncStoredRecommendations($job, []);
+
+            return false;
+        }
+
+        $existing = $this->qdrant->retrievePoint(
+            $this->qdrant->jobsCollection(),
+            (int) $job->id,
+            true,
+        );
+        $collectionsEnsured = false;
+
+        $this->computeAndStoreForJob(
+            $job,
+            $searchableIds,
+            $limit ?? (int) config('ai.candidate_recommendations_limit', 60),
+            $existing,
+            $collectionsEnsured,
+        );
+
+        return true;
+    }
+
+    /**
+     * @param  array<int, int>  $searchableIds
+     * @param  array{id: int|string, payload: array<string, mixed>, vector?: array<int, float>}|null  $existingPoint
+     */
+    private function computeAndStoreForJob(
+        Job $job,
+        array $searchableIds,
+        int $limit,
+        ?array $existingPoint,
+        bool &$collectionsEnsured,
+    ): void {
+        $jobVector = $this->resolveJobVector($job, $existingPoint, $collectionsEnsured);
+
+        $hits = $this->qdrant->search(
+            $this->qdrant->candidatesCollection(),
+            $jobVector,
+            $limit,
+            $this->candidateQdrantFilter(),
+            (float) config('ai.min_similarity', 0.45),
+        );
+
+        if ($hits === []) {
+            $this->syncStoredRecommendations($job, []);
+
+            return;
+        }
+
+        $hitIds = array_values(array_intersect(
+            array_unique(array_column($hits, 'id')),
+            $searchableIds,
+        ));
+
+        if ($hitIds === []) {
+            $this->syncStoredRecommendations($job, []);
+
+            return;
+        }
+
+        $profiles = $this->loadCandidateProfiles($hitIds)->keyBy('id');
+        $scoredForJob = [];
+
+        foreach ($hits as $hit) {
+            $candidate = $profiles->get($hit['id']);
+            if (! $candidate) {
                 continue;
             }
 
-            $hitIds = array_values(array_intersect(
-                array_unique(array_column($hits, 'id')),
-                $searchableIds,
-            ));
-            if ($hitIds === []) {
-                continue;
-            }
-
-            $profiles = $this->loadCandidateProfiles($hitIds)->keyBy('id');
-            $scoredForJob = [];
-
-            foreach ($hits as $hit) {
-                $candidate = $profiles->get($hit['id']);
-                if (! $candidate || ! $this->passesExtraFilters($candidate, $filters)) {
-                    continue;
-                }
-
-                $scored = $this->scorer->score($job, $candidate, (float) $hit['score']);
-                $scoredForJob[] = [
-                    'candidate' => $candidate,
-                    'job' => $job,
-                    'score' => $scored['match_score'],
-                    'reasons' => $scored['reasons'],
-                    'details' => $scored['details'],
-                ];
-
-                $candId = (int) $candidate->id;
-                if (! isset($bestByCandidate[$candId]) || $scored['match_score'] > $bestByCandidate[$candId]['score']) {
-                    $bestByCandidate[$candId] = end($scoredForJob);
-                }
-            }
-
-            if ($scoredForJob !== []) {
-                $this->persistRecommendations($job, $scoredForJob);
-            }
+            $scored = $this->scorer->score($job, $candidate, (float) $hit['score']);
+            $scoredForJob[] = [
+                'candidate' => $candidate,
+                'job' => $job,
+                'score' => $scored['match_score'],
+                'reasons' => $scored['reasons'],
+                'details' => $scored['details'],
+            ];
         }
 
-        return collect($bestByCandidate)
-            ->sortByDesc('score')
-            ->values()
-            ->map(fn (array $item) => $this->decorateCandidate(
-                $item['candidate'],
-                $item['score'],
-                [...$item['reasons'], 'Phù hợp với tin: '.$item['job']->title],
-                $item['job']->title,
-            ));
+        $this->syncStoredRecommendations($job, $scoredForJob);
     }
 
     /**
@@ -177,16 +275,15 @@ class CandidateRecommendationService
      */
     private function searchByQueryText(string $queryText, array $searchableIds, array $filters): Collection
     {
-        $cacheKey = 'ai.query_embed.'.hash('sha256', $queryText);
-        $vector = Cache::remember($cacheKey, 300, fn () => $this->ollama->embed($queryText));
-
-        $hits = $this->qdrant->search(
+        $queryHash = hash('sha256', $queryText);
+        $vector = Cache::remember('ai.query_embed.'.$queryHash, 300, fn () => $this->ollama->embed($queryText));
+        $hits = Cache::remember('ai.query_hits.'.$queryHash, 180, fn () => $this->qdrant->search(
             $this->qdrant->candidatesCollection(),
             $vector,
             60,
             $this->candidateQdrantFilter(),
             (float) config('ai.min_similarity', 0.45),
-        );
+        ));
 
         if ($hits === []) {
             return collect();
@@ -231,24 +328,26 @@ class CandidateRecommendationService
     }
 
     /**
+     * @param  array{id: int|string, payload: array<string, mixed>, vector?: array<int, float>}|null  $existingPoint
      * @return array<int, float>
      */
-    private function resolveJobVector(Job $job): array
+    private function resolveJobVector(Job $job, ?array $existingPoint, bool &$collectionsEnsured): array
     {
-        $collection = $this->qdrant->jobsCollection();
         $built = $this->textBuilder->forJob($job);
-        $existing = $this->qdrant->retrievePoint($collection, (int) $job->id, true);
 
-        if ($existing
-            && ($existing['payload']['content_hash'] ?? null) === $built['hash']
-            && is_array($existing['vector'] ?? null)
-            && $existing['vector'] !== []) {
-            return array_map(fn ($v) => (float) $v, $existing['vector']);
+        if ($existingPoint
+            && ($existingPoint['payload']['content_hash'] ?? null) === $built['hash']
+            && is_array($existingPoint['vector'] ?? null)
+            && $existingPoint['vector'] !== []) {
+            return array_map(fn ($v) => (float) $v, $existingPoint['vector']);
         }
 
         $vector = $this->ollama->embed($built['text']);
-        $this->qdrant->ensureAllCollections();
-        $this->qdrant->upsertPoints($collection, [[
+        if (! $collectionsEnsured) {
+            $this->qdrant->ensureAllCollections();
+            $collectionsEnsured = true;
+        }
+        $this->qdrant->upsertPoints($this->qdrant->jobsCollection(), [[
             'id' => (int) $job->id,
             'vector' => $vector,
             'payload' => $built['payload'],
@@ -260,16 +359,20 @@ class CandidateRecommendationService
     /**
      * @param  array<int, array{candidate: CandidateProfile, job: Job, score: float, reasons: array<int, string>, details: array<string, mixed>}>  $items
      */
-    private function persistRecommendations(Job $job, array $items): void
+    private function syncStoredRecommendations(Job $job, array $items): void
     {
         $now = now();
+        $keptCandidateIds = [];
 
-        DB::transaction(function () use ($job, $items, $now): void {
+        DB::transaction(function () use ($job, $items, $now, &$keptCandidateIds): void {
             foreach ($items as $item) {
+                $candidateId = (int) $item['candidate']->id;
+                $keptCandidateIds[] = $candidateId;
+
                 CandidateRecommendation::updateOrCreate(
                     [
                         'job_id' => $job->id,
-                        'candidate_id' => $item['candidate']->id,
+                        'candidate_id' => $candidateId,
                     ],
                     [
                         'match_score' => $item['score'],
@@ -280,6 +383,11 @@ class CandidateRecommendationService
                     ],
                 );
             }
+
+            CandidateRecommendation::where('job_id', $job->id)
+                ->where('status', CandidateRecommendation::STATUS_SUGGESTED)
+                ->when($keptCandidateIds !== [], fn ($query) => $query->whereNotIn('candidate_id', $keptCandidateIds))
+                ->delete();
         });
     }
 
@@ -289,17 +397,12 @@ class CandidateRecommendationService
      * @param  array<string, mixed>  $filters
      * @return Collection<int, CandidateProfile>
      */
-    private function fallback(
+    private function readFromDatabase(
         array $searchableIds,
         Collection $jobs,
         ?Job $selectedJob,
         array $filters,
-        string $customPosition,
     ): Collection {
-        if ($customPosition !== '') {
-            return $this->fallbackKeywordSearch($customPosition, $searchableIds, $filters);
-        }
-
         $targetJobIds = $selectedJob
             ? [(int) $selectedJob->id]
             : $jobs->pluck('id')->map(fn ($id) => (int) $id)->all();
@@ -309,12 +412,13 @@ class CandidateRecommendationService
         }
 
         $records = CandidateRecommendation::query()
+            ->where('status', CandidateRecommendation::STATUS_SUGGESTED)
             ->whereIn('job_id', $targetJobIds)
             ->whereIn('candidate_id', $searchableIds)
             ->whereHas('candidate.user', fn ($query) => $query->where('status', User::STATUS_ACTIVE))
             ->with([
                 'job:id,title',
-                'candidate' => fn ($query) => $query->with(['user', 'skills', 'experiences'])->withCount('skills'),
+                'candidate' => fn ($query) => $query->with(['user', 'skills'])->withCount('skills'),
             ])
             ->orderByDesc('match_score')
             ->get();

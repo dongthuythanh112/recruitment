@@ -42,7 +42,6 @@ class EmbeddingTextBuilder
             $job->experience_years !== null ? 'Kinh nghiệm yêu cầu: '.$job->experience_years.' năm' : null,
             $workplaceLabel ? 'Hình thức làm việc: '.$workplaceLabel : null,
             $employmentLabel ? 'Loại hợp đồng: '.$employmentLabel : null,
-            $job->location ? 'Địa điểm: '.$job->location : null,
             $job->description ? 'Mô tả công việc: '.$this->cleanText($job->description, 2500) : null,
             $job->requirements ? 'Yêu cầu ứng viên: '.$this->cleanText($job->requirements, 2000) : null,
             $job->benefits ? 'Quyền lợi: '.$this->cleanText($job->benefits, 800) : null,
@@ -125,7 +124,6 @@ class EmbeddingTextBuilder
         $lines = array_values(array_filter([
             ...$meaningfulParts,
             $candidate->years_of_experience !== null ? 'Số năm kinh nghiệm: '.$candidate->years_of_experience.' năm' : null,
-            $candidate->address ? 'Địa điểm sinh sống: '.$candidate->address : null,
         ]));
 
         $text = implode("\n", $lines);

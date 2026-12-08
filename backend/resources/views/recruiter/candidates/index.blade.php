@@ -10,7 +10,7 @@
                 <div>
                     <p class="text-xs font-bold uppercase tracking-[0.16em] text-sky-800">Gợi ý ứng viên bằng AI</p>
                     <h1 class="mt-2 text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl">Gợi ý ứng viên</h1>
-                    <p class="mt-2 max-w-3xl text-sm leading-6 text-slate-600">Chỉ hiển thị hồ sơ ứng viên đã bật chế độ tìm kiếm. Hệ thống AI phân tích ngữ nghĩa hồ sơ ứng viên kết hợp kỹ năng, địa điểm, kinh nghiệm và mức lương để xếp hạng theo độ phù hợp.</p>
+                    <p class="mt-2 max-w-3xl text-sm leading-6 text-slate-600">Chỉ hiển thị hồ sơ ứng viên đã bật chế độ tìm kiếm. Hệ thống AI phân tích ngữ nghĩa hồ sơ ứng viên kết hợp kỹ năng, kinh nghiệm và mức lương để xếp hạng theo độ phù hợp.</p>
                 </div>
                 <span class="rounded-full bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 ring-1 ring-slate-200">{{ $candidates->total() }} ứng viên phù hợp</span>
             </div>
