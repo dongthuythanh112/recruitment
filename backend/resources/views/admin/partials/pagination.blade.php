@@ -1,4 +1,3 @@
-@if ($paginator->hasPages())
     <nav class="flex flex-wrap items-center justify-between gap-3 text-sm" aria-label="Phân trang">
         <p class="text-xs font-medium text-slate-500 sm:text-sm">
             Hiển thị <span class="font-semibold text-slate-700">{{ number_format($paginator->firstItem() ?? 0) }}–{{ number_format($paginator->lastItem() ?? 0) }}</span>
@@ -48,4 +47,3 @@
             @endif
         </div>
     </nav>
-@endif

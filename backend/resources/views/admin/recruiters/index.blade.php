@@ -58,6 +58,6 @@
                 </tbody>
             </table>
         </div>
-        @if ($recruiters->hasPages())<div class="border-t border-slate-100 px-4 py-3 sm:px-5">{{ $recruiters->links('admin.partials.pagination') }}</div>@endif
+        <div class="border-t border-slate-100 px-4 py-3 sm:px-5">{{ $recruiters->links('admin.partials.pagination') }}</div>
     </div>
 @endsection
